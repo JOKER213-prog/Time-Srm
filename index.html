@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .mobile-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #1e1e1e;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 500;
+            margin: 0;
+            color: #f5f5f5;
+        }
+
+        .download-btn {
+            background: linear-gradient(90deg, #4c8bfd, #6c57ff);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .download-btn:hover {
+            opacity: 0.8;
+        }
+
+        .day-selector {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 25px;
+        }
+
+        .day-btn {
+            background-color: transparent;
+            border: 1.5px solid #303030;
+            color: #e0e0e0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 15px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .day-btn.active {
+            background-color: #4c8bfd;
+            border-color: #4c8bfd;
+            color: white;
+        }
+        
+        .day-btn:not(.active):hover {
+            background-color: #303030;
+        }
+
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .class-slot {
+            background-color: #3a3a3a;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 400;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .class-slot.no-class-slot {
+             background-color: #252525;
+        }
+
+        .class-slot:hover {
+            background-color: #444444;
+        }
+
+        .class-slot span {
+            display: block;
+            text-shadow: none;
+        }
+
+        .class-slot .time {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 3px;
+        }
+
+        .message-card {
+            background-color: #252525;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .message-card p {
+            margin: 0;
+            font-size: 15px;
+            color: #b0b8b0;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .print-only-title {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff;
+                color: #000000;
+                padding: 0;
+                margin: 0;
+            }
+
+            .mobile-container {
+                box-shadow: none;
+                border: 1px solid #dbdbdb;
+                margin: 0;
+                max-width: 100%;
+                border-radius: 0;
+            }
+
+            .header, .day-selector {
+                display: none;
+            }
+            
+            .print-only-title {
+                display: block;
+                text-align: center;
+                font-size: 20px;
+                margin-bottom: 20px;
+            }
+
+            .class-slot, .class-slot.no-class-slot, .message-card {
+                background-color: #f5f5f5 !important;
+                color: #000000 !important;
+                border: 1px solid #cccccc;
+                border-radius: 0;
+                padding: 8px;
+            }
+
+            .class-slot span, .message-card p {
+                text-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-container">
+        <div class="header">
+            <h1>Timetable</h1>
+            <button class="download-btn">Download ⬇</button>
+        </div>
+
+        <div class="day-selector">
+            <button class="day-btn" data-day="1">1</button>
+            <button class="day-btn active" data-day="2">2</button>
+            <button class="day-btn" data-day="3">3</button>
+            <button class="day-btn" data-day="4">4</button>
+            <button class="day-btn" data-day="5">5</button>
+        </div>
+
+        <h2 id="print-title" class="print-only-title"></h2>
+        
+        <div id="schedule-content">
+            </div>
+    </div>
+
+<script>
+    const schedules = {
+        1: { name: "Monday", isGrid: false, message: "No classes are allotted for Monday" },
+        2: { name: "Tuesday", isGrid: true, classes: [
+                { time: '08:00', name: 'Basic Civil and...' }, { time: '12:30', name: 'Chemistry' },
+                { time: '08:50', name: 'Basic Civil and...' }, { time: '01:25', name: 'Chemistry' },
+                { time: '09:45', name: 'Basic Civil and...' }, { time: '02:20', name: 'French' },
+                { time: '10:40', name: 'Basic Civil and...' }, { time: '03:10', name: 'French' },
+                { time: '11:35', name: 'No class' }, { time: '04:00', name: 'No class' }
+            ]},
+        3: { name: "Wednesday", isGrid: true, classes: [
+                { time: '08:00', name: 'Philosophy of...' }, { time: '12:30', name: 'No class' },
+                { time: '08:50', name: 'Philosophy of...' }, { time: '01:25', name: 'No class' },
+                { time: '09:45', name: 'No class' }, { time: '02:20', name: 'No class' },
+                { time: '10:40', name: 'Calculus and L...' }, { time: '03:10', name: 'No class' },
+                { time: '11:35', name: 'Chemistry' }, { time: '04:00', name: 'No class' }
+            ]},
+        4: { name: "Thursday", isGrid: true, classes: [
+                { time: '08:00', name: 'No class' }, { time: '12:30', name: 'Calculus and L...' },
+                { time: '08:50', name: 'No class' }, { time: '01:25', name: 'Calculus and L...' },
+                { time: '09:45', name: 'No class' }, { time: '02:20', name: 'Chemistry' },
+                { time: '10:40', name: 'No class' }, { time: '03:10', name: 'Programming f...' },
+                { time: '11:35', name: 'No class' }, { time: '04:00', name: 'Philosophy of...' }
+            ]},
+        5: { name: "Friday", isGrid: true, classes: [
+                { time: '08:00', name: 'Programming f...' }, { time: '12:30', name: 'No class' },
+                { time: '08:50', name: 'Programming f...' }, { time: '01:25', name: 'No class' },
+                { time: '09:45', name: 'Philosophy of ...' }, { time: '02:20', name: 'No class' },
+                { time: '10:40', name: 'No class' }, { time: '03:10', name: 'Chemistry' },
+                { time: '11:35', name: 'Calculus and L...' }, { time: '04:00', name: 'Chemistry' }
+            ]}
+    };
+
+    const scheduleContainer = document.getElementById('schedule-content');
+    const dayButtons = document.querySelectorAll('.day-btn');
+    const downloadButton = document.querySelector('.download-btn');
+    const printTitle = document.getElementById('print-title');
+
+    function renderSchedule(day) {
+        scheduleContainer.innerHTML = '';
+        // --- THIS IS THE FIXED LINE ---
+        const scheduleData = schedules[day];
+
+        printTitle.textContent = `Timetable for ${scheduleData.name}`;
+
+        if (scheduleData.isGrid) {
+            const grid = document.createElement('div');
+            grid.className = 'schedule-grid';
+            scheduleData.classes.forEach(cls => {
+                const slot = document.createElement('div');
+                const isNoClass = cls.name.toLowerCase() === 'no class';
+                slot.className = isNoClass ? 'class-slot no-class-slot' : 'class-slot';
+                
+                slot.innerHTML = `<span class="time">${cls.time}</span><span class="subject">${cls.name}</span>`;
+                grid.appendChild(slot);
+            });
+            scheduleContainer.appendChild(grid);
+        } else {
+            const messageCard = document.createElement('div');
+            messageCard.className = 'message-card';
+            messageCard.innerHTML = `<p>${scheduleData.message}</p>`;
+            scheduleContainer.appendChild(messageCard);
+        }
+    }
+
+    dayButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            dayButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            
+            const day = button.getAttribute('data-day');
+            renderSchedule(day);
+        });
+    });
+    
+    downloadButton.addEventListener('click', () => {
+        window.print();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const activeDay = document.querySelector('.day-btn.active').getAttribute('data-day');
+        renderSchedule(activeDay);
+    });
+</script>
+
+</body>
+</html>
